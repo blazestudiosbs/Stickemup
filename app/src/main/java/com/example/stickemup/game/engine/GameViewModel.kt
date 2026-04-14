@@ -46,6 +46,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var isMovingRight = false
     private var levelStartTime = 0L
 
+    // Jump Feel Variables
+    private var jumpBuffered = false
+    private var lastJumpPressTime = 0L
+    private val jumpBufferThreshold = 200L // ms
+    private var lastOnGroundTime = 0L
+    private val coyoteTimeThreshold = 150L // ms
+
     init {
         Log.d("STICKEMUP_DEBUG", "GameViewModel: constructor init starting")
         loadLevel()
@@ -256,6 +263,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun update(deltaTime: Float) {
+        val currentTime = System.currentTimeMillis()
         _gameState.update { state ->
             // PRE-LOOP: Apply God Mode immediately to the state being updated
             val godModeActive = state.isGodMode
@@ -331,6 +339,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
 
+            if (!jumping) {
+                lastOnGroundTime = currentTime
+            }
+
+            // Apply Jump Buffer: If we pressed jump recently and just hit the ground, jump again!
+            if (!jumping && jumpBuffered && currentTime - lastJumpPressTime < jumpBufferThreshold) {
+                val jumpVelocity = baseJumpVelocity * skin.jumpMultiplier
+                currentVelocityY = jumpVelocity
+                jumping = true
+                jumpBuffered = false
+                playSound("jump")
+                viewModelScope.launch { statsPrefs.incrementJumps() }
+            }
+
             // Keep in level bounds
             if (newX < 0) newX = 0f
             if (newX > state.levelWidth - oldPlayer.width) newX = state.levelWidth - oldPlayer.width
@@ -375,7 +397,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val finalCameraOffset = targetCameraOffset
 
             // 3. Enemy AI
-            val currentTime = System.currentTimeMillis()
             
             // DEV: Conditional Enemies
             val activeEnemies = if (state.isEnemiesEnabled) state.enemies else emptyList()
@@ -765,18 +786,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun moveRight(active: Boolean) { isMovingRight = active }
 
     fun jump() {
+        val currentTime = System.currentTimeMillis()
         val state = _gameState.value
         val player = state.player
         val skin = state.currentSkin
         val jumpVelocity = baseJumpVelocity * skin.jumpMultiplier
         
+        val isCoyoteTimeActive = (currentTime - lastOnGroundTime) < coyoteTimeThreshold
+        
         // TEST MODE: Infinite jump (allow jumping if in air)
-        if (!player.isJumping || state.isTestMode) {
+        if (!player.isJumping || state.isTestMode || isCoyoteTimeActive) {
             playSound("jump")
             viewModelScope.launch { statsPrefs.incrementJumps() }
             _gameState.update { s ->
                 s.copy(player = s.player.copy(velocity = s.player.velocity.copy(y = jumpVelocity), isJumping = true))
             }
+            jumpBuffered = false
+        } else {
+            // Buffer the jump if pressed slightly before landing
+            jumpBuffered = true
+            lastJumpPressTime = currentTime
         }
     }
 
@@ -791,20 +820,47 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _gameState.update { state ->
             val player = state.player
             val startX = if (player.facingRight) player.position.x + player.width else player.position.x
-            val projectileVelocity = if (player.facingRight) currentWeapon.projectileSpeed else -currentWeapon.projectileSpeed
+            val startY = player.position.y + player.height / 3
+            val projectileVelocityX = if (player.facingRight) currentWeapon.projectileSpeed else -currentWeapon.projectileSpeed
             
-            val newProjectile = Projectile(
-                position = Offset(startX, player.position.y + player.height / 3),
-                velocity = Offset(projectileVelocity, 0f),
-                damage = currentWeapon.damage,
-                ownerIsPlayer = true,
-                radius = currentWeapon.projectileSize,
-                color = currentWeapon.projectileColor,
-                isBeam = currentWeapon.isBeam
-            )
+            val newProjectiles = mutableListOf<Projectile>()
+            
+            if (currentWeapon == Weapon.HEAVY) {
+                // Shotgun Spread Pattern: 5 pellets with varied vertical speeds
+                val pelletCount = 5
+                val spreadIntensity = 0.15f // Controls how much the pellets spread vertically
+                
+                for (i in 0 until pelletCount) {
+                    // Calculate a vertical offset based on index to create a fan shape
+                    // For 5 pellets: -0.3, -0.15, 0, 0.15, 0.3
+                    val spreadFactor = (i - (pelletCount - 1) / 2f) * spreadIntensity
+                    val vy = abs(projectileVelocityX) * spreadFactor
+                    
+                    newProjectiles.add(Projectile(
+                        position = Offset(startX, startY),
+                        velocity = Offset(projectileVelocityX, vy),
+                        damage = currentWeapon.damage / 2, // Balance: pellets do half the base shotgun damage
+                        ownerIsPlayer = true,
+                        radius = currentWeapon.projectileSize * 0.7f, // Smaller pellets
+                        color = currentWeapon.projectileColor,
+                        isBeam = currentWeapon.isBeam
+                    ))
+                }
+            } else {
+                // Standard single projectile for other weapons
+                newProjectiles.add(Projectile(
+                    position = Offset(startX, startY),
+                    velocity = Offset(projectileVelocityX, 0f),
+                    damage = currentWeapon.damage,
+                    ownerIsPlayer = true,
+                    radius = currentWeapon.projectileSize,
+                    color = currentWeapon.projectileColor,
+                    isBeam = currentWeapon.isBeam
+                ))
+            }
             
             state.copy(
-                projectiles = state.projectiles + newProjectile,
+                projectiles = state.projectiles + newProjectiles,
                 player = player.copy(lastShotTime = currentTime)
             )
         }
