@@ -24,9 +24,9 @@ namespace StickemUp.Enemies
                 return;
             }
 
-            Vector2 velocity = body.velocity;
+            Vector2 velocity = body.linearVelocity;
             velocity.x = direction * moveSpeed;
-            body.velocity = velocity;
+            body.linearVelocity = velocity;
 
             if (direction < 0)
             {

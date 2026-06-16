@@ -16,7 +16,7 @@ namespace StickemUp.Player
 
         private void Update()
         {
-            if (Input.GetButtonDown("Fire1"))
+            if (Input.GetButtonDown("Fire1") || Input.GetKeyDown(KeyCode.J) || Input.GetKeyDown(KeyCode.LeftControl))
             {
                 FireRequested();
             }

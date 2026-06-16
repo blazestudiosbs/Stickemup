@@ -27,7 +27,7 @@ namespace StickemUp.Combat
                 return;
             }
 
-            body.velocity = direction * speed;
+            body.linearVelocity = direction * speed;
         }
 
         public void Initialize(Vector2 fireDirection, float projectileSpeed, int projectileDamage, GameObject projectileOwner)
@@ -42,7 +42,7 @@ namespace StickemUp.Combat
                 body = GetComponent<Rigidbody2D>();
             }
 
-            body.velocity = direction * speed;
+            body.linearVelocity = direction * speed;
         }
 
         private void OnTriggerEnter2D(Collider2D other)
