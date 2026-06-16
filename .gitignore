@@ -1,5 +1,41 @@
+# Unity generated folders
+Library/
+Temp/
+Obj/
+Logs/
+UserSettings/
+MemoryCaptures/
+Build/
+Builds/
+DerivedDataCache/
+
+# Unity generated project files
+*.csproj
+*.sln
+*.slnx
+*.unityproj
+*.booproj
+*.pidb
+*.suo
+*.user
+*.userprefs
+*.pidb.meta
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.stackdump
+
+# Unity package cache and local tooling
+.vs/
+*.apk
+*.aab
+*.aotprofile
+*.shapr
+
+# Android Studio / Gradle generated files
 *.iml
-.gradle
+.gradle/
 /local.properties
 /.idea/caches
 /.idea/libraries
@@ -13,3 +49,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Keep Unity source roots tracked
+!Assets/
+!Packages/
+!ProjectSettings/
