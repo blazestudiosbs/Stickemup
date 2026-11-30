@@ -48,7 +48,10 @@ enum class Skin(
     CYAN("cyan", "Speed Demon", "FF00BCD4", speedMultiplier = 1.25f, price = 100, description = "+25% Move Speed"),
     ORANGE("orange", "Sky Jumper", "FFFF9800", jumpMultiplier = 1.2f, price = 150, description = "+20% Jump Height"),
     GREEN("green", "Tank Armor", "FF4CAF50", healthBonus = 50, price = 200, description = "+50 Max Health"),
-    HOT_PINK("pink", "Neon Elite", "FFFF1493", speedMultiplier = 1.15f, jumpMultiplier = 1.15f, healthBonus = 25, price = 500, description = "All-rounder: Buffs to all stats!")
+    HOT_PINK("pink", "Neon Elite", "FFFF1493", speedMultiplier = 1.15f, jumpMultiplier = 1.15f, healthBonus = 25, price = 500, description = "All-rounder: Buffs to all stats!");
+
+    /** Total score needed to unlock this suit. A stage clear scores about 1,000 to 7,000. */
+    val requiredScore: Long get() = price * 20L
 }
 
 enum class Weapon(

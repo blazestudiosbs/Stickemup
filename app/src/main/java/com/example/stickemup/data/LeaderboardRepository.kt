@@ -15,7 +15,7 @@ data class LeaderboardEntry(
 
 class LeaderboardRepository {
     
-    // Names of legendary stick figure players
+    // Names for computer-generated rival times (not real players)
     private val playerPool = listOf(
         "StickNija", "Draft_Dash", "Shadow_Runner", "Line_Warrior", 
         "Doodle_King", "Ink_Slinger", "Pencil_Power", "Sketch_Ace",
@@ -25,8 +25,8 @@ class LeaderboardRepository {
     private val likesStore = mutableMapOf<Int, Int>()
 
     fun getGlobalLeaderboard(levelIndex: Int): Flow<List<LeaderboardEntry>> = flow {
-        // Simulate network delay
-        delay(800)
+        // Short delay keeps the loading state visible
+        delay(300)
         
         // Generate consistent mock data based on level index
         val random = Random(levelIndex.toLong() + 42)
@@ -34,7 +34,7 @@ class LeaderboardRepository {
         
         val entries = (1..15).map { rank ->
             val id = (levelIndex * 100) + rank
-            val playerName = if (rank == 1) "WORLD_RECORD_HOLDER" else playerPool.random(random)
+            val playerName = if (rank == 1) "Rival_Ace" else playerPool.random(random)
             val timeOffset = (rank - 1) * 1200L + random.nextLong(0, 500)
             LeaderboardEntry(
                 id = id,

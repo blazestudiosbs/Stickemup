@@ -26,7 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stickemup.data.SkinPreferences
+import com.example.stickemup.data.StatsPreferences
 import com.example.stickemup.game.model.Skin
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -34,6 +36,9 @@ import kotlinx.coroutines.launch
 fun ShopScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val skinPrefs = remember { SkinPreferences(context) }
+    val statsPrefs = remember { StatsPreferences(context) }
+    val totalScoreFlow = remember { statsPrefs.stats.map { it.cumulativeScore } }
+    val totalScore by totalScoreFlow.collectAsState(initial = 0L)
     val scope = rememberCoroutineScope()
     
     val selectedSkinColor by skinPrefs.selectedSkinColor.collectAsState(initial = "FF000000")
@@ -62,7 +67,7 @@ fun ShopScreen(onBack: () -> Unit) {
                 Column {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Upgrade your combat suit with unique tactical abilities.",
+                        text = "Upgrade your combat suit with unique tactical abilities. Earn suits by scoring points in missions. Total score: $totalScore",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -75,13 +80,15 @@ fun ShopScreen(onBack: () -> Unit) {
                     skin = skin,
                     isSelected = selectedSkinColor == skin.colorHex,
                     isPurchased = purchasedSkins.contains(skin.colorHex),
+                    requiredScore = skin.requiredScore,
+                    canUnlock = totalScore >= skin.requiredScore,
                     onSelect = {
                         scope.launch {
                             skinPrefs.saveSelectedSkin(skin.colorHex)
                         }
                     },
                     onPurchase = {
-                        scope.launch {
+                        if (totalScore >= skin.requiredScore) scope.launch {
                             skinPrefs.purchaseSkin(skin.colorHex)
                         }
                     }
@@ -100,13 +107,15 @@ fun SkinCard(
     skin: Skin,
     isSelected: Boolean,
     isPurchased: Boolean,
+    requiredScore: Long,
+    canUnlock: Boolean,
     onSelect: () -> Unit,
     onPurchase: () -> Unit
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { if (isPurchased) onSelect() else onPurchase() },
+            .clickable(enabled = isPurchased || canUnlock) { if (isPurchased) onSelect() else onPurchase() },
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
         ),
@@ -147,7 +156,7 @@ fun SkinCard(
                 
                 if (!isPurchased) {
                     Text(
-                        text = "Price: ${skin.price} Credits",
+                        text = if (canUnlock) "Ready to unlock" else "Unlocks at $requiredScore total score",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.tertiary,
@@ -167,7 +176,7 @@ fun SkinCard(
                     }
                 }
             } else {
-                Button(onClick = onPurchase) {
+                Button(onClick = onPurchase, enabled = canUnlock) {
                     Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("UNLOCK")

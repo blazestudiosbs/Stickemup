@@ -470,7 +470,7 @@ fun SpeedrunRecordsDialog(
             ) {
                 Icon(Icons.Outlined.Public, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("GLOBAL")
+                Text("RIVALS")
             }
         },
         title = {
@@ -570,7 +570,7 @@ fun GlobalLeaderboardDialog(onDismiss: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Public, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text("GLOBAL", fontWeight = FontWeight.Black)
+                    Text("RIVALS", fontWeight = FontWeight.Black)
                 }
 
                 FilterChip(
@@ -604,7 +604,7 @@ fun GlobalLeaderboardDialog(onDismiss: () -> Unit) {
                         Icon(Icons.Outlined.Sync, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "OFFLINE CACHE - Local results shown.",
+                            text = "Computer rival times to beat. Not real players.",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
