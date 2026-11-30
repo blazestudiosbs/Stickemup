@@ -34,6 +34,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val gamePrefs = com.example.stickemup.data.GamePreferences(application)
     private val statsPrefs = com.example.stickemup.data.StatsPreferences(application)
     val audioManager = AudioManager(application)
+    val billing = com.example.stickemup.billing.BillingRepository(application, viewModelScope)
+
+    /** True when the player hit something that needs the full game (shows the unlock dialog). */
+    private val _unlockRequested = MutableStateFlow(false)
+    val unlockRequested: StateFlow<Boolean> = _unlockRequested.asStateFlow()
+
+    companion object {
+        /** Levels 1 and 2 (index 0 and 1) are free. Everything after needs the full-game unlock. */
+        const val FREE_LEVEL_COUNT = 2
+    }
+
+    fun isLevelLocked(index: Int): Boolean =
+        index >= FREE_LEVEL_COUNT && !billing.isUnlocked.value
+
+    fun requestUnlock() { _unlockRequested.value = true }
+
+    fun dismissUnlock() {
+        _unlockRequested.value = false
+        billing.clearStatus()
+    }
 
     private var lastFrameTime = System.currentTimeMillis()
     private val baseGravity = 2500f
@@ -64,7 +84,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         observeHighScores()
         observePurchasedSkins()
         observeStats()
+        observeEntitlement()
         Log.d("STICKEMUP_DEBUG", "GameViewModel: constructor init finished")
+    }
+
+    private fun observeEntitlement() {
+        viewModelScope.launch {
+            combine(billing.isUnlocked, billing.confirmedByPlay, gamePrefs.difficulty) { unlocked, confirmed, difficulty ->
+                Triple(unlocked, confirmed, difficulty)
+            }.collect { (unlocked, confirmed, difficulty) ->
+                if (unlocked) {
+                    _unlockRequested.value = false
+                } else if (confirmed && difficulty == com.example.stickemup.data.Difficulty.EXPERT) {
+                    // Expert is part of the full game; fall back if Play says it isn't owned (e.g. refunded)
+                    gamePrefs.setDifficulty(com.example.stickemup.data.Difficulty.NORMAL)
+                }
+            }
+        }
     }
 
     private fun observeStats() {
@@ -100,6 +136,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         super.onCleared()
         audioManager.release()
+        billing.release()
     }
 
     fun setPaused(paused: Boolean) {
@@ -871,6 +908,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setDifficulty(difficulty: com.example.stickemup.data.Difficulty) {
+        if (difficulty == com.example.stickemup.data.Difficulty.EXPERT && !billing.isUnlocked.value) {
+            requestUnlock()
+            return
+        }
         viewModelScope.launch {
             gamePrefs.setDifficulty(difficulty)
         }
@@ -894,6 +935,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun jumpToLevel(index: Int) {
         if (index in LevelManager.levels.indices) {
+            if (isLevelLocked(index)) {
+                requestUnlock()
+                return
+            }
             Log.d("STICKEMUP_DEBUG", "GameViewModel: jumpToLevel($index) triggered")
             resetGame(toInitialLevel = false, forcedLevelIndex = index)
         }
@@ -902,6 +947,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun nextLevel() {
         val currentIndex = _gameState.value.currentLevelIndex
         if (currentIndex < LevelManager.levels.size - 1) {
+            if (isLevelLocked(currentIndex + 1)) {
+                requestUnlock()
+                return
+            }
             _gameState.update { it.copy(currentLevelIndex = currentIndex + 1) }
             loadLevel()
         }
