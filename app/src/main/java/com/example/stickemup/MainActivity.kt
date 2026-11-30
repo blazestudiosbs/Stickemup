@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +21,7 @@ import com.example.stickemup.ui.screens.CreditsScreen
 import com.example.stickemup.ui.screens.MenuScreen
 import com.example.stickemup.ui.screens.OptionsMenuScreen
 import com.example.stickemup.ui.screens.ShopScreen
+import com.example.stickemup.ui.screens.UnlockDialog
 import com.example.stickemup.ui.screens.WeaponSelectionScreen
 import com.example.stickemup.ui.theme.StickEmUpTheme
 
@@ -59,9 +61,13 @@ class MainActivity : ComponentActivity() {
                             },
                             onOpenSecretLevel = {
                                 Log.d("STICKEMUP", "Menu: Secret Level triggered")
-                                viewModel.jumpToLevel(5) // Index 5 is Level 6
-                                viewModel.setPaused(false)
-                                currentScreen = Screen.GAME
+                                if (viewModel.isLevelLocked(5)) {
+                                    viewModel.requestUnlock()
+                                } else {
+                                    viewModel.jumpToLevel(5) // Index 5 is Level 6
+                                    viewModel.setPaused(false)
+                                    currentScreen = Screen.GAME
+                                }
                             },
                             viewModel = viewModel
                         )
@@ -94,6 +100,14 @@ class MainActivity : ComponentActivity() {
                         )
                         Screen.CREDITS -> CreditsScreen(
                             onBack = { currentScreen = Screen.MENU }
+                        )
+                    }
+
+                    val unlockRequested by viewModel.unlockRequested.collectAsState()
+                    if (unlockRequested) {
+                        UnlockDialog(
+                            billing = viewModel.billing,
+                            onDismiss = { viewModel.dismissUnlock() }
                         )
                     }
                 }

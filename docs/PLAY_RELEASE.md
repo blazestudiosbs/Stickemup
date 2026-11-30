@@ -16,6 +16,13 @@
    ```
 5. Turn on Play App Signing when creating the app (default).
 
+## Full-game unlock (in-app product)
+- Free: Levels 1 and 2. Paid once: Levels 3-5, the secret Rainbow level and Expert mode.
+- In Play Console > Monetize > In-app products, create a one-time product with id `full_game_unlock`, price $2.99, and activate it. The id must match `BillingRepository.PRODUCT_ID`.
+- In-app products can only be created after one build with the billing library is uploaded to any track.
+- Add your Google account under Settings > License testing so test purchases are free.
+- Test: finish Level 2, tap NEXT LEVEL, buy, and confirm Level 3 starts. Then reinstall and confirm the unlock comes back on its own.
+
 ## Each release
 1. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts`.
 2. `./gradlew bundleRelease` -> `app/build/outputs/bundle/release/app-release.aab`.
