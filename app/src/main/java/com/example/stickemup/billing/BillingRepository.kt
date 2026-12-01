@@ -15,6 +15,7 @@ import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import com.example.stickemup.BuildConfig
 import com.example.stickemup.data.dataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,6 +72,16 @@ class BillingRepository(context: Context, private val scope: CoroutineScope) {
         .build()
 
     init {
+        if (BuildConfig.FULL_GAME_INCLUDED) {
+            // itch.io build: the full game was paid for with the download. No Play Billing.
+            playAnswered = true
+            _isUnlocked.value = true
+        } else {
+            loadCacheAndConnect()
+        }
+    }
+
+    private fun loadCacheAndConnect() {
         scope.launch {
             val cached = appContext.dataStore.data.map { it[FULL_GAME_UNLOCKED] ?: false }.first()
             if (!playAnswered) _isUnlocked.value = cached

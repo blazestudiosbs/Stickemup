@@ -1,4 +1,14 @@
-# Releasing Stick 'Em Up on Google Play
+# Releasing Stick 'Em Up
+
+## itch.io (paid APK, full game included)
+1. Set up `keystore.properties` (step 3-4 below) if you haven't.
+2. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
+3. `./gradlew assembleItchRelease` -> `app/build/outputs/apk/itch/release/app-itch-release.apk`.
+4. Install it on a phone, play Level 3 (it should be open), then upload it to the itch.io page as an Android file.
+
+The itch build has app id `com.blazestudiosbs.stickemup.itch`, so it can sit next to a Play install.
+
+# Google Play
 
 ## One-time setup
 1. Google Play Console developer account ($25 once). An **organization** account (needs a D-U-N-S number for the LLC) skips the closed-test rule below. A **personal** account created after Nov 2023 must run a closed test with at least 12 testers for 14 days before production.
@@ -25,7 +35,7 @@
 
 ## Each release
 1. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts`.
-2. `./gradlew bundleRelease` -> `app/build/outputs/bundle/release/app-release.aab`.
+2. `./gradlew bundlePlayRelease` -> `app/build/outputs/bundle/playRelease/app-play-release.aab`.
 3. Install the release build on a phone and play one level before uploading (minify is on).
 4. Upload the .aab to the testing track first, then promote.
 
