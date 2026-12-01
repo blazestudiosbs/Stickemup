@@ -64,6 +64,22 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // "play": Google Play build, Levels 3+ and Expert sold through Play Billing.
+    // "itch": itch.io build, sold as a paid download with the full game included.
+    flavorDimensions += "store"
+    productFlavors {
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "FULL_GAME_INCLUDED", "false")
+        }
+        create("itch") {
+            dimension = "store"
+            // Separate id so a later Play install never clashes with the itch.io APK's signature
+            applicationIdSuffix = ".itch"
+            buildConfigField("boolean", "FULL_GAME_INCLUDED", "true")
+        }
+    }
 }
 
 dependencies {
