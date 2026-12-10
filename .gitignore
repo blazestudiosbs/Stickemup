@@ -13,3 +13,14 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# IDE settings (machine-local, may contain device serials)
+.idea/
+
+# Release signing (never commit)
+keystore.properties
+*.jks
+*.keystore
+
+# Internal agent notes
+.agent/
